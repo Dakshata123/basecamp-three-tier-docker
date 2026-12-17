@@ -23,7 +23,28 @@ app.use((err, req, res, next) => {
   res.status(err.status || 500).json({ error: err.status ? err.message : 'Internal server error' });
 });
 
+
 const PORT = process.env.PORT || 5000;
-db.query('SELECT 1')
-  .then(() => app.listen(PORT, () => console.log(`Basecamp API running on http://localhost:${PORT}`)))
-  .catch((e) => { console.error('Cannot connect to MySQL:', e.message); process.exit(1); });
+
+async function startServer() {
+  while (true) {
+    try {
+      await db.query('SELECT 1');
+
+      console.log('MySQL connection successful');
+
+      app.listen(PORT, '0.0.0.0', () => {
+        console.log(`Basecamp API running on port ${PORT}`);
+      });
+
+      break;
+    } catch (error) {
+      console.error('Cannot connect to MySQL:', error.message);
+      console.log('Retrying database connection in 5 seconds...');
+      await new Promise(resolve => setTimeout(resolve, 5000));
+    }
+  }
+}
+
+startServer();
+
